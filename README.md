@@ -187,7 +187,7 @@ VITE_SOCKET_URL=http://localhost:5000
 
 ### Deploying frontend and backend separately
 
-- On Render, set the backend root directory to `backend` and use `npm install` / `npm start`. Configure `MONGO_URI`, `JWT_SECRET`, `AI_SERVICE_URL`, and `FRONTEND_URL` in the Render environment. Set `FRONTEND_URL` to the deployed Vercel origin (no path); comma-separated origins are supported.
+- On Render, set the backend root directory to `backend`, use Node.js 20.19 or later, and use `npm install` / `npm start`. Configure `MONGO_URI`, `JWT_SECRET`, `AI_SERVICE_URL`, and `FRONTEND_URL` in the Render environment. Set `FRONTEND_URL` to the deployed Vercel origin (no path); comma-separated origins are supported.
 - On Vercel, set the project root directory to `frontend`. Vercel builds with `npm run build` and serves `dist`; set `VITE_API_URL` to the Render API URL ending in `/api`. `VITE_SOCKET_URL` is optional and defaults to the origin of `VITE_API_URL`.
 - The Vercel rewrite configuration supports direct navigation and refreshes on React Router routes.
 

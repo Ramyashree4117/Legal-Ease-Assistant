@@ -32,7 +32,7 @@ const citizen =
     },
     {
       upsert: true,
-      new: true,
+      returnDocument: "after",
       setDefaultsOnInsert: true,
     }
   );
@@ -50,7 +50,7 @@ const lawyer =
     },
     {
       upsert: true,
-      new: true,
+      returnDocument: "after",
       setDefaultsOnInsert: true,
     }
   );
@@ -78,7 +78,7 @@ await LawyerProfile.findOneAndUpdate(
   },
   {
     upsert: true,
-    new: true,
+    returnDocument: "after",
     setDefaultsOnInsert: true,
   }
 );
@@ -130,7 +130,7 @@ const demoCase =
     },
     {
       upsert: true,
-      new: true,
+      returnDocument: "after",
       setDefaultsOnInsert: true,
     }
   );
@@ -161,7 +161,7 @@ const hearing =
     },
     {
       upsert: true,
-      new: true,
+      returnDocument: "after",
       setDefaultsOnInsert: true,
     }
   );

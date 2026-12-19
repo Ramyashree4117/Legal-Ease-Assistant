@@ -71,7 +71,7 @@ export async function updateProfile(req, res) {
     req.user.location = String(data.location).trim();
     await req.user.save();
   }
-  const profile = await LawyerProfile.findOneAndUpdate({ userId: req.user._id }, { userId: req.user._id, ...data }, { new: true, upsert: true, setDefaultsOnInsert: true });
+  const profile = await LawyerProfile.findOneAndUpdate({ userId: req.user._id }, { userId: req.user._id, ...data }, { returnDocument: "after", upsert: true, setDefaultsOnInsert: true });
   res.json(profile);
 }
 
@@ -111,7 +111,7 @@ export async function submitLawyerReview(req, res) {
   const review = await LawyerReview.findOneAndUpdate(
     { caseId: completedCase._id, citizenId: req.user._id },
     { $set: { lawyerId: lawyer._id, rating, comment } },
-    { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+    { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true }
   );
   const [summary] = await LawyerReview.aggregate([
     { $match: { lawyerId: lawyer._id } },

@@ -1,8 +1,7 @@
 import axios from "axios";
-import fs from "fs/promises";
-import path from "path";
 import Document from "../models/Document.js";
 import Case from "../models/Case.js";
+import { deleteCloudinaryAsset, uploadBufferToCloudinary } from "../config/cloudinary.js";
 
 const AI_URL = process.env.AI_SERVICE_URL || "http://127.0.0.1:8000";
 
@@ -189,6 +188,7 @@ export async function saveGeneratedDocument(req, res) {
   }
 
   const safeTitle = typeof title === "string" && title.trim() ? title.trim().slice(0, 200) : "Rental Deposit Refund Request";
+  let cloudinaryAsset;
 
   try {
     // Generate DOCX binary buffer via Python service
@@ -202,14 +202,10 @@ export async function saveGeneratedDocument(req, res) {
       }
     );
 
-    const uploadsDir = path.resolve("uploads");
-    await fs.mkdir(uploadsDir, { recursive: true });
-
     const sanitizedBase = safeTitle.replace(/[^a-zA-Z0-9_-]/g, "_");
-    const uniqueFileName = `${Date.now()}-${sanitizedBase}.docx`;
-    const diskPath = path.join(uploadsDir, uniqueFileName);
-
-    await fs.writeFile(diskPath, Buffer.from(response.data));
+    const fileName = `${sanitizedBase}.docx`;
+    const fileBuffer = Buffer.from(response.data);
+    cloudinaryAsset = await uploadBufferToCloudinary(fileBuffer, fileName);
 
     const doc = await Document.create({
       ownerId: req.user._id,
@@ -217,14 +213,23 @@ export async function saveGeneratedDocument(req, res) {
       name: `${sanitizedBase}.docx`,
       type: "GENERATED",
       mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      size: response.data.length,
-      path: diskPath,
+      size: fileBuffer.length,
+      secureUrl: cloudinaryAsset.secureUrl,
+      cloudinaryPublicId: cloudinaryAsset.publicId,
+      cloudinaryFormat: cloudinaryAsset.format,
       extractedText: content,
       summary: "AI-generated legal document draft."
     });
 
     res.status(201).json(doc);
   } catch (err) {
+    if (cloudinaryAsset?.publicId) {
+      try {
+        await deleteCloudinaryAsset(cloudinaryAsset.publicId);
+      } catch (cleanupError) {
+        console.error("Orphaned generated Cloudinary upload cleanup failed:", cleanupError.message);
+      }
+    }
     console.error("Save generated document error:", err.message);
     res.status(500).json({ message: "Failed to save generated document to storage." });
   }

@@ -7,7 +7,9 @@ const schema = new mongoose.Schema({
   type: { type: String, default: "UPLOAD" },
   mimeType: { type: String, default: "" },
   size: { type: Number, default: 0 },
-  path: { type: String, default: "" },
+  secureUrl: { type: String, default: "" },
+  cloudinaryPublicId: { type: String, default: "" },
+  cloudinaryFormat: { type: String, default: "" },
   extractedText: { type: String, default: "" },
   summary: { type: String, default: "" }
 }, { timestamps: true });

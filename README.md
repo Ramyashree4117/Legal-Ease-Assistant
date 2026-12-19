@@ -125,7 +125,12 @@ MONGO_URI=your_mongodb_connection_string
 JWT_SECRET=replace_with_a_long_random_secret
 FRONTEND_URL=http://localhost:5173
 AI_SERVICE_URL=http://127.0.0.1:8000
+CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
+CLOUDINARY_API_KEY=your_cloudinary_api_key
+CLOUDINARY_API_SECRET=your_cloudinary_api_secret
 ```
+
+Uploaded and generated documents are stored as authenticated Cloudinary assets. Set these three Cloudinary values in the backend environment; the API keeps downloads behind the existing user/case authorization checks. Existing database records that only contain a local `uploads/` path are not migrated automatically and must be re-uploaded.
 
 Start:
 
@@ -187,7 +192,7 @@ VITE_SOCKET_URL=http://localhost:5000
 
 ### Deploying frontend and backend separately
 
-- On Render, set the backend root directory to `backend`, use Node.js 20.19 or later, and use `npm install` / `npm start`. Configure `MONGO_URI`, `JWT_SECRET`, `AI_SERVICE_URL`, and `FRONTEND_URL` in the Render environment. Set `FRONTEND_URL` to the deployed Vercel origin (no path); comma-separated origins are supported.
+- On Render, set the backend root directory to `backend`, use Node.js 20.19 or later, and use `npm install` / `npm start`. Configure `MONGO_URI`, `JWT_SECRET`, `AI_SERVICE_URL`, `FRONTEND_URL`, and the three `CLOUDINARY_*` variables in the Render environment. Set `FRONTEND_URL` to the deployed Vercel origin (no path); comma-separated origins are supported.
 - On Vercel, set the project root directory to `frontend`. Vercel builds with `npm run build` and serves `dist`; set `VITE_API_URL` to the Render API URL ending in `/api`. `VITE_SOCKET_URL` is optional and defaults to the origin of `VITE_API_URL`.
 - The Vercel rewrite configuration supports direct navigation and refreshes on React Router routes.
 

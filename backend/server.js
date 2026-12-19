@@ -5,6 +5,7 @@ import morgan from "morgan";
 import http from "http";
 import { Server } from "socket.io";
 import { connectDB } from "./config/db.js";
+import { configureCloudinary } from "./config/cloudinary.js";
 import authRoutes from "./routes/auth.js";
 import caseRoutes from "./routes/cases.js";
 import lawyerRoutes from "./routes/lawyers.js";
@@ -26,6 +27,7 @@ if (!process.env.MONGO_URI) {
 if (!process.env.AI_SERVICE_URL) {
   throw new Error("AI_SERVICE_URL is required in backend/.env");
 }
+configureCloudinary();
 
 await connectDB();
 

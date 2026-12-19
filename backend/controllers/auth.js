@@ -8,8 +8,7 @@ import Hearing from "../models/Hearing.js";
 import Document from "../models/Document.js";
 import Message from "../models/Message.js";
 import Notification from "../models/Notification.js";
-import fs from "fs/promises";
-import path from "path";
+import { deleteCloudinaryAsset } from "../config/cloudinary.js";
 import { createNotification } from "../services/notifications.js";
 function tokenFor(user) {
   return jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: "7d" });
@@ -144,14 +143,15 @@ export async function deleteAccount(req, res) {
   if (req.user.role === "ADMIN") return res.status(403).json({ message: "Admin accounts must be managed through the secure server-side setup process" });
   const userId = req.user._id;
 
-  // Remove files owned by the account before deleting their document records.
-  const ownedDocuments = await Document.find({ ownerId: userId }).select("path");
-  for (const doc of ownedDocuments) {
-    if (doc.path) await fs.unlink(path.resolve(doc.path)).catch(() => {});
-  }
-
   const citizenCases = await Case.find({ citizenId: userId }).select("_id");
   const citizenCaseIds = citizenCases.map(c => c._id);
+
+  const documentFilters = [{ ownerId: userId }];
+  if (citizenCaseIds.length) documentFilters.push({ caseId: { $in: citizenCaseIds } });
+  const documentsToDelete = await Document.find({ $or: documentFilters });
+  for (const doc of documentsToDelete) {
+    if (doc.cloudinaryPublicId) await deleteCloudinaryAsset(doc.cloudinaryPublicId);
+  }
 
   // A citizen owns their cases; remove the complete demo/workflow data attached to them.
   if (citizenCaseIds.length) {

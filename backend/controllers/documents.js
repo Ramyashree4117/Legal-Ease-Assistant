@@ -1,19 +1,22 @@
-import fs from "fs/promises";
-import path from "path";
 import Document from "../models/Document.js";
 import Case from "../models/Case.js";
 import axios from "axios";
+import {
+  createCloudinaryDownloadUrl,
+  deleteCloudinaryAsset,
+  uploadBufferToCloudinary
+} from "../config/cloudinary.js";
 
-async function extractText(filePath, mimeType) {
-  if (mimeType === "text/plain") return fs.readFile(filePath, "utf8");
+async function extractText(buffer, mimeType) {
+  if (mimeType === "text/plain") return buffer.toString("utf8");
   if (mimeType === "application/pdf") {
     const pdfParse = (await import("pdf-parse")).default;
-    const data = await pdfParse(await fs.readFile(filePath));
+    const data = await pdfParse(buffer);
     return data.text || "";
   }
   if (mimeType.includes("wordprocessingml.document")) {
     const mammoth = await import("mammoth");
-    const result = await mammoth.extractRawText({ path: filePath });
+    const result = await mammoth.extractRawText({ buffer });
     return result.value || "";
   }
   return "";
@@ -46,33 +49,74 @@ export async function uploadDocument(req, res) {
   if (caseId) {
     const c = await Case.findById(caseId);
     if (!c || (String(c.citizenId) !== String(req.user._id) && String(c.lawyerId) !== String(req.user._id))) {
-      await fs.unlink(req.file.path).catch(() => {});
       return res.status(403).json({ message: "Case access denied" });
     }
   }
-  const extractedText = await extractText(req.file.path, req.file.mimetype).catch(() => "");
-  const doc = await Document.create({
-    ownerId: req.user._id,
-    caseId,
-    name: req.file.originalname,
-    type: "UPLOAD",
-    mimeType: req.file.mimetype,
-    size: req.file.size,
-    path: req.file.path,
-    extractedText
-  });
-  res.status(201).json(doc);
+  let extractedText = "";
+  try {
+    extractedText = await extractText(req.file.buffer, req.file.mimetype);
+  } catch (error) {
+    console.warn("Document text extraction failed:", error.message);
+  }
+
+  let cloudinaryAsset;
+  try {
+    cloudinaryAsset = await uploadBufferToCloudinary(req.file.buffer, req.file.originalname);
+  } catch (error) {
+    console.error("Cloudinary document upload failed:", error.message);
+    return res.status(502).json({ message: "Unable to store document in Cloudinary" });
+  }
+
+  try {
+    const doc = await Document.create({
+      ownerId: req.user._id,
+      caseId,
+      name: req.file.originalname,
+      type: "UPLOAD",
+      mimeType: req.file.mimetype,
+      size: req.file.size,
+      secureUrl: cloudinaryAsset.secureUrl,
+      cloudinaryPublicId: cloudinaryAsset.publicId,
+      cloudinaryFormat: cloudinaryAsset.format,
+      extractedText
+    });
+    return res.status(201).json(doc);
+  } catch (error) {
+    try {
+      await deleteCloudinaryAsset(cloudinaryAsset.publicId);
+    } catch (cleanupError) {
+      console.error("Orphaned Cloudinary upload cleanup failed:", cleanupError.message);
+    }
+    throw error;
+  }
 }
 
 export async function downloadDocument(req, res) {
   const doc = await Document.findById(req.params.id);
   if (!doc) return res.status(404).json({ message: "Document not found" });
   if (!(await canAccessDocument(doc, req.user._id))) return res.status(403).json({ message: "Document access denied" });
+  if (!doc.cloudinaryPublicId || !doc.cloudinaryFormat) {
+    return res.status(410).json({ message: "This document is not in Cloudinary. Please re-upload it to download." });
+  }
+
   try {
-    await fs.access(doc.path);
-    return res.download(path.resolve(doc.path), doc.name);
-  } catch {
-    return res.status(404).json({ message: "Stored document file not found" });
+    const downloadUrl = createCloudinaryDownloadUrl(doc.cloudinaryPublicId, doc.cloudinaryFormat);
+    const response = await axios.get(downloadUrl, {
+      responseType: "stream",
+      timeout: 30000,
+      maxContentLength: 10 * 1024 * 1024
+    });
+    response.data.on("error", error => {
+      console.error("Cloudinary document download stream failed:", error.message);
+      if (res.headersSent) res.destroy(error);
+      else res.status(502).json({ message: "Unable to download document from Cloudinary" });
+    });
+    res.attachment(doc.name);
+    res.type(doc.mimeType || "application/octet-stream");
+    return response.data.pipe(res);
+  } catch (error) {
+    console.error("Cloudinary document download failed:", error.message);
+    return res.status(502).json({ message: "Unable to download document from Cloudinary" });
   }
 }
 
@@ -157,7 +201,7 @@ export async function summarize(req, res) {
 export async function deleteDocument(req, res) {
   const doc = await Document.findOne({ _id: req.params.id, ownerId: req.user._id });
   if (!doc) return res.status(404).json({ message: "Document not found or you are not the owner" });
+  if (doc.cloudinaryPublicId) await deleteCloudinaryAsset(doc.cloudinaryPublicId);
   await Document.deleteOne({ _id: doc._id });
-  if (doc.path) await fs.unlink(path.resolve(doc.path)).catch(() => {});
   res.json({ message: "Document deleted" });
 }

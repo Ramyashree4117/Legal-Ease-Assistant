@@ -2,6 +2,10 @@
 
 LegalEase is a multi-page MERN + FastAPI legal assistance platform for a demo environment. It separates citizen and lawyer workflows and keeps private case documents behind authenticated API endpoints.
 
+## Live deployment
+
+[Open LegalEase](https://legal-ease-assistant.vercel.app/)
+
 ## Current features
 
 ### Citizen

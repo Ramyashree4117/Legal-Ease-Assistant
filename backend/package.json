@@ -2,6 +2,9 @@
   "name": "legalease-backend",
   "version": "1.1.0",
   "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
     "dev": "nodemon server.js",
     "start": "node server.js",
@@ -17,7 +20,7 @@
     "express": "^5.1.0",
     "jsonwebtoken": "^9.0.2",
     "mammoth": "^1.9.1",
-    "mongoose": "^8.18.0",
+    "mongoose": "^9.13.6",
     "morgan": "^1.10.0",
     "multer": "^2.0.2",
     "pdf-parse": "^1.1.1",
@@ -25,5 +28,10 @@
   },
   "devDependencies": {
     "nodemon": "^3.1.10"
+  },
+  "overrides": {
+    "nodemon": {
+      "minimatch": "^11.0.19"
+    }
   }
 }

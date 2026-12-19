@@ -64,7 +64,7 @@ export async function readNotification(req, res) {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
       }
     ).lean();
 

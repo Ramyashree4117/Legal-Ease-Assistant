@@ -1,0 +1,14 @@
+import { Router } from "express";
+import { protect, roles } from "../middleware/auth.js";
+import { overview, listUsers, updateUserStatus, listLawyers, updateLawyerVerification, listCases, updateCaseStatus, listAuditLogs } from "../controllers/admin.js";
+const router = Router();
+router.use(protect, roles("ADMIN"));
+router.get("/overview", overview);
+router.get("/users", listUsers);
+router.put("/users/:id/status", updateUserStatus);
+router.get("/lawyers", listLawyers);
+router.put("/lawyers/:id/verification", updateLawyerVerification);
+router.get("/cases", listCases);
+router.put("/cases/:id/status", updateCaseStatus);
+router.get("/audit-logs", listAuditLogs);
+export default router;
